@@ -1,0 +1,6 @@
+arm: tern_adamw_d256
+beta2: 0.9884682503151236
+lr: 0.006105183017357131
+trial: 1
+val_loss_mean_of_3_tuning_seeds: 1.471891030497935
+wd: 0.2926518492126648

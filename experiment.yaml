@@ -1,0 +1,170 @@
+id: E000061
+title: Ternary penalty against width and depth with Muon and AdamW (extends E000029)
+slug: ternary-muon-width-depth
+status: concluded
+derived_from: E000029
+techniques:
+- ternary weights (absmean, straight-through)
+- Muon optimizer
+- model width scaling
+- model depth scaling
+- small transformer
+- independent tuning draws
+references:
+- title: Nielsen, Schneider-Kamp. When are 1.58 bits enough? A Bottom-up Exploration of BitNet Quantization (arXiv:2411.05882),
+    found in the 2026-12-24 search
+  url: https://arxiv.org/abs/2411.05882
+  reason: 'small BitNet models: a 1.58-bit network needs roughly twice the hidden size to match 16 bits'
+- title: 'Spectra 1.1: Scaling Laws and Efficient Inference for Ternary Language Models (arXiv:2506.23025), found in the 2026-12-24
+    search'
+  url: https://arxiv.org/abs/2506.23025
+  reason: ternary scaling laws at billions of parameters
+- title: Optimizers under quantization-aware training (arXiv:2509.23500), found in the 2026-12-24 search
+  url: https://arxiv.org/abs/2509.23500
+  reason: the best optimizer in full precision is not necessarily the best under quantization-aware training; models up to
+    1.5B parameters
+- title: E000029 (this repository)
+  url: https://github.com/TheVini/experimentsAI-E000029
+  reason: 'parent: four widths at 4 layers, penalty slope with Muon versus AdamW'
+fields:
+- efficient language models
+- low-precision training
+hypothesis:
+  h1: At 4 layers, over the widths d = 128, 192, 256 and 384 of a character-level GPT, the slope of the ternary loss penalty
+    against log2(width) is more negative with Muon than with AdamW (difference of slopes < 0, 95% bootstrap CI upper limit
+    below 0), the sign found in E000029 over d = 32 to 256.
+  h0: The difference of slopes is >= 0 or its CI includes 0.
+  preregistered_on: '2026-12-24'
+  preregistered_commit: b62aff1
+authors:
+- family-names: Gomes de Barros
+  given-names: Vinicius
+  orcid: https://orcid.org/0009-0008-5124-9603
+version: 1.0.0
+license:
+  code: MIT
+  text: CC-BY-4.0
+keywords:
+- ternary weights
+- Muon
+- scaling
+- width
+- depth
+- negative results
+pros:
+- 'Ternary hidden weights cost 5.0% (AdamW) and 5.2% (Muon) of the loss at d = 128 and 4 layers, and 0.3% (AdamW, CI includes
+  0) and 1.4% (Muon) at d = 384: the penalty shrinks with width under both optimizers'
+- 'The penalty also falls with depth at d = 128: 7.3-7.7% at 2 layers, 4.4-4.6% at 8 layers (difference -0.052 and -0.055
+  nats/char, Holm p < 0.0001 for both)'
+- Muon does not diverge in any of the 240 final runs, and the full-precision Muon arm is better than AdamW in every cell,
+  so the pre-registered comparison is not an artefact of a failed arm
+cons:
+- 'The pre-registered primary test is inconclusive: Muon''s slope is not steeper than AdamW''s (difference +0.0024, CI [-0.0083,
+  +0.0136]); no equivalence margin was set, so the null is not shown'
+- 'The penalty is not monotone in width inside single cells (AdamW: 0.023 at d = 192, 0.043 at d = 256), so cell-level differences
+  between the optimizers (-0.020 to +0.024 nats/char) are within the tuning noise of a 12-trial search'
+- 'One text, character level, 1 500 steps, 0.84-7 M parameters: a small-scale extension of E000029, not evidence for billion-parameter
+  models'
+potential_benefits: Gives a planning number for small ternary models (the loss cost of ternary hidden layers falls from about
+  5% to about 1% when d goes from 128 to 384 and from 7% to 4.5% from 2 to 8 layers) and says that switching to Muon is not
+  a way to shrink it
+conclusion: 'H1 is not supported: with 24 arms, 12 independent tuning trials of 1 500 steps per arm and 10 seeds per cell,
+  the ternary penalty shrinks with width at about the same rate under Muon and AdamW (slope per doubling of d from 128 to
+  384 at 4 layers: -0.0401 and -0.0425 nats/char; difference +0.0024, 95% bootstrap CI [-0.0083, +0.0136]), so Muon does not
+  shrink the penalty faster. Both optimizers show the penalty falling with width (relative penalty 5.0% to 0.3% under AdamW,
+  5.2% to 1.4% under Muon) and with depth at d = 128 (2 to 8 layers: -0.052 and -0.055 nats/char, both Holm p < 0.0001), but
+  the penalty is not monotone in width in single cells and no equivalence was pre-registered.'
+abstract: 'Ternary (absmean, straight-through) hidden weights cost loss in small transformers, and it is unclear whether Muon
+  changes how that cost scales. On Tiny Shakespeare with 24 arms (ternary or full precision, Muon or AdamW, widths 128 to
+  384 at 4 layers and depths 2 to 8 at d = 128), each tuned with 12 independent trials as long as the final run and the best
+  3 confirmed on two more tuning seeds, 10 seeds per cell, we pre-registered that the penalty slope per doubling of width
+  would be steeper under Muon. It is not: -0.0401 under Muon and -0.0425 under AdamW nats/char per doubling, difference +0.0024
+  (95% bootstrap CI [-0.0083, +0.0136]). Both optimizers show the penalty falling with width (5.0% to 0.3% under AdamW, 5.2%
+  to 1.4% under Muon) and with depth (2 to 8 layers: -0.052 and -0.055 nats/char, Holm p < 0.0001). The cell-level penalty
+  is not monotone, so the result is a trend, not a law.'
+concluded_on: '2026-12-25'
+findings:
+- id: F-125
+  kind: 'null'
+  statement: 'Slope of the ternary penalty (ternary minus full-precision test loss, same optimizer) per doubling of width,
+    d = 128 to 384, 4 layers, 10 seeds per cell, 12 independent tuning trials per arm: -0.0401 under Muon and -0.0425 under
+    AdamW nats/char; difference Muon minus AdamW +0.0024 (95% bootstrap CI [-0.0083, +0.0136]); the pre-registered H1 (Muon
+    steeper, CI upper limit below 0) is not supported; no equivalence margin was pre-registered, so this is an inconclusive
+    null, not shown equivalence.'
+  leads_to: []
+  contradicted_by: []
+  supersedes: []
+- id: F-126
+  kind: positive
+  statement: 'The ternary penalty shrinks with width under both optimizers (4 layers, 10 seeds per cell): relative penalty
+    5.0% at d = 128 to 0.3% at d = 384 under AdamW (d = 384 CI [-0.0032, +0.0121] nats/char includes 0) and 5.2% to 1.4% under
+    Muon (CI [+0.0128, +0.0313]); both slopes have 95% bootstrap CIs below 0 ([-0.0507, -0.0348] and [-0.0470, -0.0329]);
+    the penalty is not monotone in single cells (AdamW d = 192: 0.023, d = 256: 0.043).'
+  leads_to: []
+  contradicted_by: []
+  supersedes: []
+- id: F-127
+  kind: positive
+  statement: 'At d = 128 the ternary penalty also falls with depth: penalty(8 layers) minus penalty(2 layers) = -0.052 nats/char
+    under AdamW (95% CI [-0.067, -0.037]) and -0.055 under Muon ([-0.068, -0.043]), Holm p < 0.0001 for both; relative penalty
+    7.3% (AdamW) and 7.7% (Muon) at 2 layers, 4.4% and 4.6% at 8 layers; one text, character level, 1 500 steps.'
+  leads_to: []
+  contradicted_by: []
+  supersedes: []
+ers:
+  conclusion:
+    date: '2026-12-25'
+    N: 2.0
+    E: 2.5
+    R: 3.0
+    trl: 3
+    A: 1.0
+    C: 4.0
+    justification:
+      N: 'Ternary scaling (2411.05882, Spectra 2506.23025) and optimizers under quantization-aware training (2509.23500) are
+        studied; the two 2026-12-24 searches (snippet-level) found no comparison of how the ternary penalty shrinks with width
+        and depth under Muon against AdamW: a small-scale extension of our own E000029 with a known optimizer.'
+      E: '10 seeds per cell, 24 arms with independent 12-trial tuning draws and 3 tuning seeds; the primary slope difference
+        is +0.0024 nats/char per doubling (CI [-0.0083, +0.0136]), so H1 is not supported and no equivalence was pre-registered;
+        the depth effects (-0.052 and -0.055, Holm p < 0.0001) and the negative width slopes (-0.043, -0.040) are clear descriptive
+        trends on one text; scored 2.5 because the pre-registered test is inconclusive and the penalty is non-monotone in
+        single cells (AdamW d = 192: 0.023, d = 256: 0.043).'
+      R: Pinned uv.lock, committed code, plan pushed before the first tuning run (commit b62aff1); one-command script; the
+        text downloads automatically; 16.7 h of summed run time (6.6 h wall) on one consumer GPU, run once without interruption;
+        protocol check against E000029 within 0.03 nats/char in all 8 borrowed cells; no clean-clone run and no third-party reproduction.
+      T: 'TRL 3: laboratory measurement on a 0.84-7 M-parameter character model; no application.'
+      A: 'Practical gain: none; the result is a planning number (the loss cost of ternary hidden layers falls with width and
+        depth for both optimizers) and a negative on Muon as a way to shrink it, with no usable improvement for any task.'
+      C: Ternary (BitNet-style) language models and Muon are both active 2025-2026 topics with many papers in the searches;
+        our scale is small.
+    search_queries:
+    - ternary weight LLM scaling gap to full precision shrinks with model size depth width optimizer Muon
+    - BitNet b1.58 scaling laws ternary quantization-aware training loss penalty width depth
+  last_commit:
+    date: '2026-12-25'
+    N: 2.0
+    E: 2.5
+    R: 3.0
+    trl: 3
+    A: 1.0
+    C: 4.0
+    justification:
+      N: 'Ternary scaling (2411.05882, Spectra 2506.23025) and optimizers under quantization-aware training (2509.23500) are
+        studied; the two 2026-12-24 searches (snippet-level) found no comparison of how the ternary penalty shrinks with width
+        and depth under Muon against AdamW: a small-scale extension of our own E000029 with a known optimizer.'
+      E: '10 seeds per cell, 24 arms with independent 12-trial tuning draws and 3 tuning seeds; the primary slope difference
+        is +0.0024 nats/char per doubling (CI [-0.0083, +0.0136]), so H1 is not supported and no equivalence was pre-registered;
+        the depth effects (-0.052 and -0.055, Holm p < 0.0001) and the negative width slopes (-0.043, -0.040) are clear descriptive
+        trends on one text; scored 2.5 because the pre-registered test is inconclusive and the penalty is non-monotone in
+        single cells (AdamW d = 192: 0.023, d = 256: 0.043).'
+      R: Pinned uv.lock, committed code, plan pushed before the first tuning run (commit b62aff1); one-command script; the
+        text downloads automatically; 16.7 h of summed run time (6.6 h wall) on one consumer GPU, run once without interruption;
+        protocol check against E000029 within 0.03 nats/char in all 8 borrowed cells; no clean-clone run and no third-party reproduction.
+      T: 'TRL 3: laboratory measurement on a 0.84-7 M-parameter character model; no application.'
+      A: 'Practical gain: none; the result is a planning number (the loss cost of ternary hidden layers falls with width and
+        depth for both optimizers) and a negative on Muon as a way to shrink it, with no usable improvement for any task.'
+      C: Ternary (BitNet-style) language models and Muon are both active 2025-2026 topics with many papers in the searches;
+        our scale is small.
+    search_queries:
+    - ternary weight LLM scaling gap to full precision shrinks with model size depth width optimizer Muon
+    - BitNet b1.58 scaling laws ternary quantization-aware training loss penalty width depth

@@ -1,0 +1,22 @@
+{
+  "title": "E000061: Ternary penalty against width and depth with Muon and AdamW (extends E000029)",
+  "upload_type": "dataset",
+  "description": "Ternary (absmean, straight-through) hidden weights cost loss in small transformers, and it is unclear whether Muon changes how that cost scales. On Tiny Shakespeare with 24 arms (ternary or full precision, Muon or AdamW, widths 128 to 384 at 4 layers and depths 2 to 8 at d = 128), each tuned with 12 independent trials as long as the final run and the best 3 confirmed on two more tuning seeds, 10 seeds per cell, we pre-registered that the penalty slope per doubling of width would be steeper under Muon. It is not: -0.0401 under Muon and -0.0425 under AdamW nats/char per doubling, difference +0.0024 (95% bootstrap CI [-0.0083, +0.0136]). Both optimizers show the penalty falling with width (5.0% to 0.3% under AdamW, 5.2% to 1.4% under Muon) and with depth (2 to 8 layers: -0.052 and -0.055 nats/char, Holm p < 0.0001). The cell-level penalty is not monotone, so the result is a trend, not a law. Code in this record is released under the MIT License; text and results under CC BY 4.0.",
+  "creators": [
+    {
+      "name": "Gomes de Barros, Vinicius",
+      "orcid": "0009-0008-5124-9603"
+    }
+  ],
+  "keywords": [
+    "ternary weights",
+    "Muon",
+    "scaling",
+    "width",
+    "depth",
+    "negative results"
+  ],
+  "license": "cc-by-4.0",
+  "version": "1.0.0",
+  "publication_date": "2026-12-25"
+}

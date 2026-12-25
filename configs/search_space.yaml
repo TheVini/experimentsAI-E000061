@@ -1,0 +1,22 @@
+# Tuning protocol fixed before the first run (E000061).
+# Per cell (family x optimizer x width x depth): 12 random-search trials with INDEPENDENT draws (rng seeded by sampler_seed and crc32(arm)),
+# tuning runs as long as the final runs (1500 steps), the best 3 trials re-run with tuning seeds 1001 and 1002, winner = lowest mean validation
+# loss over its 3 tuning seeds, then 10 final seeds (0-9) on the test split.
+sampler_seed: 20261225
+n_trials: 12
+steps_tune: 1500
+steps_final: 1500
+tune_seed: 1000
+confirm_top: 3
+confirm_seeds: [1001, 1002]
+batch_size: 64
+context: 128
+warmup_frac: 0.05
+final_seeds: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+space:
+  adamw: {lr: [1.0e-4, 1.0e-2], wd: [1.0e-3, 3.0e-1], beta2: [0.9, 0.999]}
+  muon:  {lr: [2.0e-3, 2.0e-1], wd: [1.0e-3, 3.0e-1], aux_lr: [1.0e-3, 1.0e-2]}
+# (width, layers); (128, 4) and (256, 4) repeat E000029 cells with this stricter protocol; depth 4 is the default
+cells: [[128, 4], [192, 4], [256, 4], [384, 4], [128, 2], [128, 8]]
+width_sweep: [128, 192, 256, 384]     # depth 4
+depth_sweep: [2, 4, 8]                # width 128

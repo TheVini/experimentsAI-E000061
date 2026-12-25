@@ -1,0 +1,6 @@
+arm: tern_muon_d128
+aux_lr: 0.008353582236884514
+lr: 0.015891308623421262
+trial: 5
+val_loss_mean_of_3_tuning_seeds: 1.539654003157926
+wd: 0.17545438536181981
